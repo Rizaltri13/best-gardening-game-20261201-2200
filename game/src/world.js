@@ -97,7 +97,18 @@ export function createWorld(random) {
   }
 
   function floater(x, y, text, color) {
-    state.floaters.push({ x, y, text, color: color ?? '#fff8d6', life: 1.4 });
+    // Satu bedengan bisa menerima dua floater dalam 1,4 detik (tanam lalu
+    // siram langsung) — tumpuk ke bawah 20px per floater supaya teksnya
+    // tidak saling menimpa; tumpukan dibatasi 3, yang tertua gugur dan
+    // sisanya naik satu slot. `slot` dipakai renderer untuk posisi gambar.
+    const same = state.floaters.filter((f) => f.x === x && f.y === y);
+    if (same.length >= 3) {
+      const oldest = same[0];
+      state.floaters.splice(state.floaters.indexOf(oldest), 1);
+      for (const f of same.slice(1)) f.slot -= 1;
+    }
+    const slot = Math.min(state.floaters.filter((f) => f.x === x && f.y === y).length, 2);
+    state.floaters.push({ x, y, text, color: color ?? '#fff8d6', life: 1.4, slot });
     if (state.floaters.length > 24) state.floaters.shift();
   }
 

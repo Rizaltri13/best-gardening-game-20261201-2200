@@ -8,7 +8,7 @@
 
 import { BEST_KEY, STEP, VIEW, YEAR } from './config.js';
 import { createRandom } from './random.js';
-import { createWorld, EVENT_BUY, EVENT_DAY, EVENT_ERROR, EVENT_HARVEST, EVENT_OVER, EVENT_PLANT, EVENT_RAIN, EVENT_REFILL, EVENT_SEASON, EVENT_WATER } from './world.js';
+import { createWorld, bedAt, EVENT_BUY, EVENT_DAY, EVENT_ERROR, EVENT_HARVEST, EVENT_OVER, EVENT_PLANT, EVENT_RAIN, EVENT_REFILL, EVENT_SEASON, EVENT_WATER } from './world.js';
 import { ACTION_CONFIRM, ACTION_MUTE, ACTION_NEXT_DAY, ACTION_PAUSE, ACTION_REFILL, ACTION_SELECT_CAN, ACTION_SELECT_SEED, createInput } from './input.js';
 import { createRenderer, SCREEN_OVER, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE } from './render.js';
 import { stageShot } from './shots.js';
@@ -180,6 +180,16 @@ function runShot(name) {
   screen = scene.screen;
   best = scene.best;
   const mouse = scene.mouse ?? { x: 0, y: 0, inside: false };
+  // Floater hidup 1,4 detik dan mode shot melangkah dengan dt=0, jadi semua
+  // floater dari seluruh adegan menumpuk beku di titik yang sama. Di permainan
+  // sungguhan satu bedengan nyaris tidak pernah menampilkan dua floater
+  // sekaligus — sisakan hanya yang terbaru per bedengan supaya framenya
+  // mewakili permainan yang sebenarnya. Slot floater yang tersisa direset
+  // ke 0 supaya ia duduk di atas bedengan, jauh dari gambar tanaman.
+  const latestByBed = new Map();
+  for (const f of world.state.floaters) latestByBed.set(bedAt(f.x, f.y), f);
+  world.state.floaters = [...latestByBed.values()];
+  for (const f of world.state.floaters) f.slot = 0;
   // Pekebun langsung berdiri di tempat tujuannya: dalam mode shot dunia
   // hanya dilangkah dengan dt=0, jadi ia tidak sempat berjalan ke sana.
   world.state.gardener.x = world.state.gardener.tx;

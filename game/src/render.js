@@ -403,18 +403,32 @@ export function createRenderer(canvas) {
         ctx.stroke();
       }
       // Indikator kelembapan: tetes biru bila basah, retak bila kering.
+      // Tetes dipindah ke sudut kanan BAWAH: di kanan atas ia menimpa ekor
+      // teks floater ("...ditanam") yang lahir di atas bedengan.
       if (bed.moisture >= 70) {
         ctx.fillStyle = 'rgba(120, 190, 255, 0.85)';
         ctx.beginPath();
-        ctx.arc(r.x + r.w - 16, r.y + 16, 6, 0, Math.PI * 2);
+        ctx.arc(r.x + r.w - 16, r.y + r.h - 16, 6, 0, Math.PI * 2);
         ctx.fill();
-      } else if (bed.moisture < SOIL.dryThreshold) {
+      } else if (bed.moisture < SOIL.dryThreshold && bed.crop) {
+        // Retak tanah kering — hanya di bedengan bertanaman: di bedengan
+        // kosong retaknya terbaca seperti panah ">" di semua bedengan.
+        // Garis zig-zag selebar bedengan supaya terbaca retakan tanah,
+        // bukan panah; digambar di bawah pita floater supaya tidak
+        // menyentuh teks floater yang lahir di atas bedengan.
         ctx.strokeStyle = 'rgba(60, 35, 10, 0.6)';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.moveTo(r.x + r.w - 30, r.y + 12);
-        ctx.lineTo(r.x + r.w - 20, r.y + 22);
-        ctx.lineTo(r.x + r.w - 28, r.y + 30);
+        ctx.moveTo(r.x + 14, r.y + 26);
+        ctx.lineTo(r.x + 44, r.y + 20);
+        ctx.lineTo(r.x + 74, r.y + 28);
+        ctx.lineTo(r.x + 104, r.y + 21);
+        ctx.lineTo(r.x + 134, r.y + 27);
+        ctx.stroke();
+        // Cabang pendek ke bawah supaya terbaca retakan.
+        ctx.beginPath();
+        ctx.moveTo(r.x + 74, r.y + 28);
+        ctx.lineTo(r.x + 80, r.y + 38);
         ctx.stroke();
       }
       if (bed.crop) {
@@ -498,7 +512,9 @@ export function createRenderer(canvas) {
   function drawFloaters(state) {
     for (const f of state.floaters) {
       ctx.globalAlpha = Math.min(1, f.life / 0.6);
-      text(ctx, f.text, f.x, f.y - (1.4 - f.life) * 30, 15, f.color, 'bold', 'center');
+      // Floater menumpuk ke bawah per slot (world.js) lalu melayang naik
+      // 30px selama hidupnya — dua floater satu bedengan tidak bertabrakan.
+      text(ctx, f.text, f.x, f.y + (f.slot ?? 0) * 20 - (1.4 - f.life) * 30, 15, f.color, 'bold', 'center');
       ctx.globalAlpha = 1;
     }
   }
